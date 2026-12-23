@@ -26,20 +26,23 @@
 
         <!-- 一時停止中に出す表示 -->
         <div id="pause-overlay" class="overlay" hidden>
-          <div class="overlay-box">
+          <!-- 枠はドラッグで動かせる(下のブロックを見たいとき用) -->
+          <div class="overlay-box js-draggable">
             <p class="overlay-title">一時停止中</p>
             <button type="button" id="resume-button" class="btn">再開する</button>
+            <p class="drag-hint">ドラッグで動かせます</p>
           </div>
         </div>
 
         <!-- 盤面がいっぱいになったときに出す表示 -->
         <div id="full-overlay" class="overlay" hidden>
-          <div class="overlay-box">
+          <div class="overlay-box js-draggable">
             <p class="overlay-title">いっぱいになりました</p>
             <p class="overlay-text">すてきな模様ができましたね</p>
             <button type="button" class="btn js-restart">もう一度</button>
             <button type="button" class="btn btn-danger js-clear">盤面を全部消す</button>
             <button type="button" class="btn btn-save js-save-image">画像で保存</button>
+            <p class="drag-hint">ドラッグで動かせます</p>
           </div>
         </div>
       </div>
