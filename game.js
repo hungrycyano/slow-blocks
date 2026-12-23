@@ -323,6 +323,7 @@ function setFull(value) {
   fullOverlay.hidden = !isFull;
   if (isFull) {
     stopAllInput();
+    keepInsideBoard(fullOverlay.querySelector(".js-draggable"));
   }
 }
 
@@ -483,11 +484,87 @@ function setPaused(value) {
   pauseButton.textContent = paused ? "再開" : "一時停止";
   pauseButton.setAttribute("aria-pressed", paused ? "true" : "false");
   pauseOverlay.hidden = !paused;
+  if (paused) {
+    keepInsideBoard(pauseOverlay.querySelector(".js-draggable"));
+  }
 }
 
 function togglePause() {
   if (isFull) return; // いっぱいのときは、一時停止の切りかえはしない
   setPaused(!paused);
+}
+
+/* =========================================================
+   枠をドラッグで動かす(「一時停止中」「いっぱいになりました」の枠)
+   ---------------------------------------------------------
+   枠の下にあるブロックを見たいときに、マウスや指で枠を動かせます。
+   動かした場所は覚えておき、次に出したときも同じ場所に出します。
+   ボタンの部分は、今までどおりボタンとして押せます。
+   ========================================================= */
+
+// 枠を、もとの位置(まん中)から (x, y) ピクセルずらす。盤面の外にははみ出さない
+function moveBox(box, x, y) {
+  const area = box.parentElement.getBoundingClientRect(); // 盤面の上に重ねた部分
+  const rect = box.getBoundingClientRect();
+  if (area.width === 0 || rect.width === 0) return; // 見えていないときは何もしない
+  const oldX = box.dragX || 0;
+  const oldY = box.dragY || 0;
+  // ずらす前の(まん中にあるときの)枠の位置
+  const left = rect.left - oldX;
+  const top = rect.top - oldY;
+  // 盤面の中に収まる範囲に制限する
+  const minX = area.left - left;
+  const maxX = area.right - (left + rect.width);
+  const minY = area.top - top;
+  const maxY = area.bottom - (top + rect.height);
+  box.dragX = Math.min(Math.max(x, minX), Math.max(minX, maxX));
+  box.dragY = Math.min(Math.max(y, minY), Math.max(minY, maxY));
+  box.style.transform = "translate(" + box.dragX + "px, " + box.dragY + "px)";
+}
+
+// 枠を出したときや、画面の大きさが変わったときに、はみ出していたら中に戻す
+function keepInsideBoard(box) {
+  if (box) moveBox(box, box.dragX || 0, box.dragY || 0);
+}
+
+// 枠をドラッグできるようにする
+function setupDraggableBox(box) {
+  let start = null; // ドラッグを始めたときの、指(マウス)の位置と枠のずれ
+
+  box.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("button")) return; // ボタンを押したときは、ドラッグしない
+    if (event.button !== 0) return; // マウスの右クリックなどは無視する
+    event.preventDefault();
+    start = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      boxX: box.dragX || 0,
+      boxY: box.dragY || 0,
+    };
+    box.classList.add("dragging");
+    try {
+      box.setPointerCapture(event.pointerId); // 枠の外まで速く動かしても、ついてくるように
+    } catch (error) {
+      // 使えないブラウザでは何もしない
+    }
+  });
+
+  box.addEventListener("pointermove", (event) => {
+    if (!start) return;
+    moveBox(
+      box,
+      start.boxX + (event.clientX - start.pointerX),
+      start.boxY + (event.clientY - start.pointerY)
+    );
+  });
+
+  const endDrag = () => {
+    start = null;
+    box.classList.remove("dragging");
+  };
+  box.addEventListener("pointerup", endDrag);
+  box.addEventListener("pointercancel", endDrag);
+  box.addEventListener("lostpointercapture", endDrag);
 }
 
 /* =========================================================
@@ -1020,6 +1097,13 @@ function startGame() {
 }
 
 colorResetButton.addEventListener("click", resetColors);
+
+// 「一時停止中」「いっぱいになりました」の枠を、ドラッグで動かせるようにする
+document.querySelectorAll(".js-draggable").forEach(setupDraggableBox);
+// 画面の大きさが変わって盤面が小さくなったら、枠を盤面の中に戻す
+window.addEventListener("resize", () => {
+  document.querySelectorAll(".js-draggable").forEach(keepInsideBoard);
+});
 
 buildColorSettings();
 startGame();

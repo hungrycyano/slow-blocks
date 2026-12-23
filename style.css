@@ -314,6 +314,30 @@ select {
   color: var(--muted);
 }
 
+/* ドラッグで動かせる枠 */
+.js-draggable {
+  cursor: grab;
+  touch-action: none; /* スマホで、指で動かしたときに画面がスクロールしないように */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.js-draggable.dragging {
+  cursor: grabbing;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* 枠の中のボタンは、ふつうのボタンとして押せる */
+.js-draggable .btn {
+  cursor: pointer;
+}
+
+.drag-hint {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
 /* ---------- お知らせ ---------- */
 
 .toast {
